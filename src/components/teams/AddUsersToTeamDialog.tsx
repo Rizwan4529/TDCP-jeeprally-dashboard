@@ -43,6 +43,7 @@ import {
   needsRosterMembers,
   validateTeamRoster,
 } from "@/utils/team-roster-rules";
+import { isActiveCategory } from "@/utils/rally-team-options";
 import {
   buildCreateTeamPayload,
   buildUpdateTeamPayload,
@@ -79,8 +80,14 @@ export function AddUsersToTeamDialog({
   navigatorOnly = false,
   onSuccess,
 }: AddUsersToTeamDialogProps) {
+  // Lookups keep every category so existing teams still resolve; the
+  // category picker and its default only offer active ones.
   const categoryByKey = React.useMemo(
     () => buildCategoryMap(categories),
+    [categories],
+  );
+  const activeCategories = React.useMemo(
+    () => categories.filter(isActiveCategory),
     [categories],
   );
   const selectedMembers = React.useMemo(
@@ -111,7 +118,7 @@ export function AddUsersToTeamDialog({
     resolver: zodResolver(teamFormSchema),
     defaultValues: {
       ...emptyTeamFormValues,
-      category: categories[0]?.key ?? "",
+      category: activeCategories[0]?.key ?? "",
     },
   });
 
@@ -166,10 +173,10 @@ export function AddUsersToTeamDialog({
     );
     form.reset({
       ...emptyTeamFormValues,
-      category: categories[0]?.key ?? "",
+      category: activeCategories[0]?.key ?? "",
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when dialog opens
-  }, [open, navigatorOnly, singleUserId, teamOptions, categories]);
+  }, [open, navigatorOnly, singleUserId, teamOptions, activeCategories]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -416,7 +423,7 @@ export function AddUsersToTeamDialog({
                 label="Category"
                 placeholder="Select category"
                 required
-                options={categories.map((c) => ({
+                options={activeCategories.map((c) => ({
                   label: c.title,
                   value: c.key,
                 }))}

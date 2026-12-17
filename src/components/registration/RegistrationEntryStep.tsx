@@ -20,7 +20,7 @@ import {
   formatRallyAmount,
   getPricingAmounts,
 } from "../../utils/rally-pricing";
-import { refId } from "../../utils/rally-team-options";
+import { isActiveCategory, refId } from "../../utils/rally-team-options";
 
 function CategoryImage({
   src,
@@ -127,8 +127,7 @@ export function buildEntryCategoryOptions(
     .filter((row) => {
       const c = row.category_id;
       if (!c?.key || !c._id) return false;
-      if (c.status && c.status !== "active") return false;
-      return true;
+      return isActiveCategory(c);
     })
     .map((row) => {
       const c = row.category_id;

@@ -23,6 +23,8 @@ export function pricingToCategoryRecords(
       max_members: cat.max_members ?? 0,
       navigator_allowed: Boolean(cat.navigator_allowed),
       consent: cat.consent ?? null,
+      status: cat.status,
+      typeId: cat.typeId ?? null,
       created_at: cat.created_at,
       updated_at: cat.updated_at,
     });

@@ -8,6 +8,10 @@ export type CategoryRecord = {
   navigator_allowed: boolean;
   /** HTML undertaking shown on registration consent step */
   consent?: string | null;
+  /** "active" | "inactive"; missing means active. */
+  status?: string;
+  /** Vehicle type id, or the populated type with its own status. */
+  typeId?: { _id: string; status?: string } | string | null;
   created_at?: string;
   updated_at?: string;
 };

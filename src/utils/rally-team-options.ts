@@ -1,7 +1,25 @@
 import type { RallyEvent, RallyTeamCategory, RallyType } from "@/api/types/rally";
 
 function isActive(status: string | undefined): boolean {
-  return !status || status === "active";
+  return !status || status.toLowerCase() === "active";
+}
+
+/**
+ * True when a category is active and so is its type (when the type is
+ * populated). Use it on every category list shown to the user.
+ */
+export function isActiveCategory(
+  category:
+    | {
+        status?: string;
+        typeId?: { status?: string } | string | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!category || !isActive(category.status)) return false;
+  const type = category.typeId;
+  return !type || typeof type !== "object" || isActive(type.status);
 }
 
 /** Id of a value that may be an id string or a populated `{ _id }` object. */
@@ -14,10 +32,20 @@ export function getCategoryTypeId(category: RallyTeamCategory): string {
   return refId(category.typeId ?? null);
 }
 
+/**
+ * Active categories of the rally whose type is active too (checked on the
+ * populated `typeId` and on the rally's own `types` list).
+ */
 function getRallyCategories(event: RallyEvent | null | undefined): RallyTeamCategory[] {
-  return Array.isArray(event?.categories)
-    ? event.categories.filter((c) => isActive(c.status))
-    : [];
+  if (!Array.isArray(event?.categories)) return [];
+  const inactiveTypeIds = new Set(
+    (Array.isArray(event?.types) ? event.types : [])
+      .filter((t) => !isActive(t.status))
+      .map((t) => t._id),
+  );
+  return event.categories.filter(
+    (c) => isActiveCategory(c) && !inactiveTypeIds.has(getCategoryTypeId(c)),
+  );
 }
 
 /** Active rally types; falls back to the types embedded in its categories. */

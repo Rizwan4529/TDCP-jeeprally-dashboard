@@ -8,7 +8,7 @@ import type {
   VehicleEngineType,
 } from "@/api/types/vehicles";
 import { toPublicFileUrl } from "@/utils/helpers";
-import { refId } from "@/utils/rally-team-options";
+import { isActiveCategory, refId } from "@/utils/rally-team-options";
 
 /** Suggested ranges — used for validation and form hints. */
 export const VEHICLE_FIELD_LIMITS = {
@@ -379,7 +379,7 @@ export function buildCategorySelectOptions(
   categories: CategoryRecord[] | undefined,
 ) {
   if (!categories?.length) return [];
-  return categories.map((category) => ({
+  return categories.filter(isActiveCategory).map((category) => ({
     label: category.title,
     value: category._id,
   }));
