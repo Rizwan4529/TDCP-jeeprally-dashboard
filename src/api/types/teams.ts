@@ -29,6 +29,8 @@ export type CoDriverEmbed = {
   ntn_number?: string | null;
   bank_account_type?: "iban" | "account_number" | null;
   bank_account_number?: string | null;
+  /** Not returned by the backend yet. */
+  account_title?: string | null;
   location?: string | null;
   license_number?: string | null;
   license_expiry?: string | null;
@@ -55,6 +57,7 @@ export type CoDriverDetailsPayload = {
   ntn_number?: string;
   bank_account_type?: "iban" | "account_number";
   bank_account_number?: string;
+  account_title?: string;
   location?: string;
   license_number?: string;
   license_expiry?: string;
@@ -77,6 +80,7 @@ export type Team = {
     ntn_number?: string | null;
     bank_account_type?: "iban" | "account_number" | null;
     bank_account_number?: string | null;
+    account_title?: string | null;
     profile_image?: string | null;
     cnic_front_image?: string | null;
     cnic_back_image?: string | null;

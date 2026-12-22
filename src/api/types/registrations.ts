@@ -84,6 +84,13 @@ export type RegistrationPerson = {
   gender?: string | null;
   age?: string | number | null;
   address?: string | null;
+  postal_address?: string | null;
+  country?: string | null;
+  ntn_number?: string | null;
+  bank_account_type?: "iban" | "account_number" | null;
+  bank_account_number?: string | null;
+  /** Not returned by the backend yet. */
+  account_title?: string | null;
   license_number?: string | null;
   license_expiry?: string | null;
 };

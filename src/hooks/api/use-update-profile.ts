@@ -20,6 +20,20 @@ function mergeSessionAfterProfileUpdate(
     next.age = Number.isFinite(ageNum) ? ageNum : variables.age;
   }
   if (variables.address !== undefined) next.address = variables.address;
+  if (variables.postal_address !== undefined) {
+    next.postal_address = variables.postal_address || null;
+  }
+  if (variables.country !== undefined) next.country = variables.country;
+  if (variables.ntn_number !== undefined) next.ntn_number = variables.ntn_number;
+  if (variables.bank_account_type !== undefined) {
+    next.bank_account_type = variables.bank_account_type;
+  }
+  if (variables.bank_account_number !== undefined) {
+    next.bank_account_number = variables.bank_account_number;
+  }
+  if (variables.account_title !== undefined) {
+    next.account_title = variables.account_title || null;
+  }
   if (variables.location !== undefined) next.location = variables.location;
   if (variables.contact_number !== undefined) {
     next.contact_number = variables.contact_number;

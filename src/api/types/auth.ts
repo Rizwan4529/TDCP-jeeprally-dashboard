@@ -10,6 +10,14 @@ export type UpdateProfilePayload = {
   gender?: string
   age?: string
   address?: string
+  /** "" clears it (backend stores null). */
+  postal_address?: string
+  country?: string
+  ntn_number?: string
+  bank_account_type?: "iban" | "account_number"
+  bank_account_number?: string
+  /** Not stored by the backend yet; "" clears it. */
+  account_title?: string
   location?: string
   contact_number?: string
   license_number?: string
@@ -55,6 +63,8 @@ export type LoginUser = {
   ntn_number?: string | null
   bank_account_type?: "iban" | "account_number" | null
   bank_account_number?: string | null
+  /** Not returned by the backend yet. */
+  account_title?: string | null
   location?: string | null
   contact_number: string
   cnic: string

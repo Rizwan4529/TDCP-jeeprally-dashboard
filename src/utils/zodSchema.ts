@@ -312,22 +312,25 @@ export const signupSchema = z
 
 export type SignupValues = z.infer<typeof signupSchema>
 
-export const profileUpdateSchema = z.object({
-  name: requiredString("Enter your full name"),
-  gender: requiredString("Select gender"),
-  address: requiredString("Enter your address"),
-  location: z.string().trim(),
-  contact_number: phoneSchema,
-  license_number: requiredString("Enter license number"),
-  license_expiry: signupLicenseExpirySchema,
-  cnic: cnicDigitsSchema,
-  date_of_birth: signupDateOfBirthSchema,
-  occupation: requiredString("Enter occupation"),
-  profile_image: optionalProfileImage,
-  cnic_front_image: optionalProfileImage,
-  cnic_back_image: optionalProfileImage,
-  license_front_image: optionalProfileImage,
-  license_back_image: optionalProfileImage,
-})
+export const profileUpdateSchema = z
+  .object({
+    name: requiredString("Enter your full name"),
+    gender: requiredString("Select gender"),
+    ...profileExtrasShape,
+    address: requiredString("Enter your address"),
+    location: z.string().trim(),
+    contact_number: phoneSchema,
+    license_number: requiredString("Enter license number"),
+    license_expiry: signupLicenseExpirySchema,
+    cnic: cnicDigitsSchema,
+    date_of_birth: signupDateOfBirthSchema,
+    occupation: requiredString("Enter occupation"),
+    profile_image: optionalProfileImage,
+    cnic_front_image: optionalProfileImage,
+    cnic_back_image: optionalProfileImage,
+    license_front_image: optionalProfileImage,
+    license_back_image: optionalProfileImage,
+  })
+  .superRefine(refineBankAccountNumber)
 
 export type ProfileUpdateValues = z.infer<typeof profileUpdateSchema>

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { ROUTES } from "@/utils/constants";
 import { toDateOnlyInputValue, toPublicFileUrl } from "@/utils/helpers";
 import { sessionToProfileDriver } from "@/utils/profile-driver";
+import { bankAccountTypeLabel } from "@/utils/profile-extras";
 import { PROFILE_IMAGE_FIELDS } from "@/utils/profile-update";
 
 const surface = "bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]";
@@ -68,6 +69,8 @@ function ProfileScreen() {
   };
 
   const profileImageUrl = toPublicFileUrl(driver?.profile_image ?? null);
+  const show = (value: string | null | undefined) => value?.trim() || "—";
+  const bankNumberLabel = bankAccountTypeLabel(driver?.bank_account_type);
 
   return (
     <div className={cn(SCROLL_PAGE, SIDEBAR_PAGE_PADDING)}>
@@ -168,7 +171,13 @@ function ProfileScreen() {
                 label="Phone Number"
                 value={driver?.contact_number ?? "—"}
               />
-              <Field label="Address" value={driver?.address ?? "—"} />
+              <Field label="Address" value={show(driver?.address)} />
+              <Field
+                label="Postal address"
+                value={driver?.postal_address?.trim() || "Same as address"}
+              />
+              <Field label="Country" value={show(driver?.country)} />
+              <Field label="NTN number" value={show(driver?.ntn_number)} />
               {/* <Field label="Location" value={driver?.location ?? "—"} /> */}
               <Field label="Gender" value={driver?.gender ?? "—"} />
               <Field
@@ -202,6 +211,27 @@ function ProfileScreen() {
               />
               {/* <Field label="Occupation" value={driver?.occupation ?? "—"} /> */}
             </div>
+          </div>
+        </Card>
+
+        <Card className={cn(surface, "rounded-md")}>
+          <div className="border-b border-[#E8E8E8] px-6 py-5">
+            <Typography
+              as="h3"
+              variant="label"
+              className="text-[14px] font-bold tracking-wide text-[#1F1838]"
+            >
+              BANK DETAILS
+            </Typography>
+          </div>
+
+          <div className="grid gap-x-12 gap-y-6 px-6 py-6 md:grid-cols-2">
+            <Field label="Account title" value={show(driver?.account_title)} />
+            <Field label="Account type" value={bankNumberLabel} />
+            <Field
+              label={bankNumberLabel}
+              value={show(driver?.bank_account_number)}
+            />
           </div>
         </Card>
 

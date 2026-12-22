@@ -10,8 +10,10 @@ import {
 
 import { cn } from "@/lib/utils";
 import {
+  ACCOUNT_TITLE_MAX_LENGTH,
   BANK_ACCOUNT_TYPE_OPTIONS,
   COUNTRY_OPTIONS,
+  sanitizeAccountTitle,
   sanitizeBankAccountNumber,
   sanitizeNtn,
   type BankAccountType,
@@ -31,8 +33,8 @@ type ProfileExtrasFieldsProps<T extends FieldValues & ProfileExtrasValues> = {
 };
 
 /**
- * Address, postal address, country, NTN and bank details (IBAN or account
- * number). Field names match the API; use inside a `FormCommon` whose values
+ * Address, postal address, country, NTN and bank details (account title, IBAN
+ * or account number). Field names match the API; use inside a `FormCommon` whose values
  * include `ProfileExtrasValues`.
  */
 export function ProfileExtrasFields<
@@ -122,6 +124,16 @@ export function ProfileExtrasFields<
             {subject} IBAN or bank account number.
           </Typography>
         </div>
+        <Input
+          control={control}
+          name={name("account_title")}
+          label="Account title"
+          sanitize={sanitizeAccountTitle}
+          maxLength={ACCOUNT_TITLE_MAX_LENGTH}
+          autoComplete="off"
+          placeholder="Name on the account, e.g. Muhammad Ali"
+          className={fieldClassName}
+        />
         <RadioGroup
           control={control}
           name={name("bank_account_type")}

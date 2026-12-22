@@ -51,6 +51,7 @@ import {
   TABLE_SECTION,
 } from "@/components/layout/pageLayout";
 import { AddCoDriverDialog } from "@/components/teams/AddCoDriverDialog";
+import { CoDriverDetailsDialog } from "@/components/teams/CoDriverDetailsDialog";
 import { AddUsersToTeamDialog } from "@/components/teams/AddUsersToTeamDialog";
 import {
   SelectTeamMembersDialog,
@@ -734,6 +735,9 @@ function MyTeamsSection({ token }: { token: boolean }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingTeam, setEditingTeam] = React.useState<Team | null>(null);
   const [coDriverDialogOpen, setCoDriverDialogOpen] = React.useState(false);
+  const [viewCoDriverTeam, setViewCoDriverTeam] = React.useState<Team | null>(
+    null,
+  );
   /** Team form values held while the co-driver modal is open (create flow). */
   const [pendingTeamValues, setPendingTeamValues] =
     React.useState<TeamFormValues | null>(null);
@@ -1190,6 +1194,13 @@ function MyTeamsSection({ token }: { token: boolean }) {
                           <TableActionMenuItem onClick={() => openEdit(t)}>
                             Edit
                           </TableActionMenuItem>
+                          {coDriver ? (
+                            <TableActionMenuItem
+                              onClick={() => setViewCoDriverTeam(t)}
+                            >
+                              View co-driver
+                            </TableActionMenuItem>
+                          ) : null}
                           {awaitingCoDriver ? (
                             <TableActionMenuItem
                               onClick={() => openAddCoDriver(t)}
@@ -1349,6 +1360,15 @@ function MyTeamsSection({ token }: { token: boolean }) {
           </div>
         </FormCommon>
       </DialogCommon>
+
+      <CoDriverDetailsDialog
+        open={viewCoDriverTeam !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewCoDriverTeam(null);
+        }}
+        teamName={viewCoDriverTeam?.team_name}
+        coDriver={viewCoDriverTeam ? coDriverFromTeam(viewCoDriverTeam) : null}
+      />
 
       <AddCoDriverDialog
         open={coDriverDialogOpen}

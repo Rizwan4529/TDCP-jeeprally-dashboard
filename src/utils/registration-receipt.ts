@@ -8,6 +8,7 @@ import type {
 import { CATEGORY_LABELS, type Category } from "@/utils/constants";
 import { formatRallyAmount } from "@/utils/rally-pricing";
 import { consentHtmlToBlocks, type ConsentBlock } from "@/utils/consent-html";
+import { bankAccountTypeLabel } from "@/utils/profile-extras";
 import { formatRegistrationStatus } from "@/utils/registration-entries";
 
 /**
@@ -118,6 +119,28 @@ function personRows(person: RegistrationPerson): ReceiptRow[] {
   rows.push({ label: "Occupation", value: text(person.occupation) });
   if (person.address !== undefined) {
     rows.push({ label: "Address", value: text(person.address) });
+  }
+  // Only driver / co-driver records carry these; roster users don't.
+  if (person.postal_address !== undefined) {
+    rows.push({
+      label: "Postal address",
+      value: person.postal_address?.trim() || "Same as address",
+    });
+  }
+  if (person.country !== undefined) {
+    rows.push({ label: "Country", value: text(person.country) });
+  }
+  if (person.ntn_number !== undefined) {
+    rows.push({ label: "NTN no.", value: text(person.ntn_number) });
+  }
+  if (person.account_title) {
+    rows.push({ label: "Account title", value: text(person.account_title) });
+  }
+  if (person.bank_account_number !== undefined) {
+    rows.push({
+      label: bankAccountTypeLabel(person.bank_account_type),
+      value: text(person.bank_account_number),
+    });
   }
   if (person.location) {
     rows.push({ label: "Location", value: text(person.location) });

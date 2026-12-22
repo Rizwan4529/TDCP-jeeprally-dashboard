@@ -10,9 +10,9 @@ import {
   ImagePicker,
   Input as FormInput,
   Select,
-  Textarea,
   PhoneInput,
 } from "@/components/common/FormCommon";
+import { ProfileExtrasFields } from "@/components/common/ProfileExtrasFields";
 import {
   ID_NUMBER_LABEL,
   ID_NUMBER_MAX_LENGTH,
@@ -35,6 +35,10 @@ import { GENDER_OPTIONS, ROUTES } from "@/utils/constants";
 import { toDateOnlyInputValue, toPublicFileUrl } from "@/utils/helpers";
 import { sessionToProfileDriver } from "@/utils/profile-driver";
 import {
+  emptyProfileExtrasValues,
+  profileExtrasFromRecord,
+} from "@/utils/profile-extras";
+import {
   buildUpdateProfilePayload,
   DRIVER_OCCUPATION,
   getMissingProfileImages,
@@ -56,7 +60,7 @@ const genderSelectOptions = GENDER_OPTIONS.map((o) => ({
 const profileFormDefaults: ProfileUpdateValues = {
   name: "",
   gender: "",
-  address: "",
+  ...emptyProfileExtrasValues,
   location: "",
   contact_number: "",
   license_number: "",
@@ -95,7 +99,7 @@ function ProfileEditScreen() {
       ? {
           name: driver.name,
           gender: driver.gender ?? "",
-          address: driver.address ?? "",
+          ...profileExtrasFromRecord(driver),
           location: driver.location ?? "",
           contact_number: normalizeStoredPhone(driver.contact_number) || driver.contact_number || "",
           license_number: driver.license_number ?? "",
@@ -203,14 +207,6 @@ function ProfileEditScreen() {
                     className={profileFieldClassName}
                   /> */}
                 </div>
-                <Textarea
-                  control={driverForm.control}
-                  name="address"
-                  label="Address"
-                  required
-                  rows={3}
-                  className={profileFieldClassName}
-                />
                 {/* <FormInput
                   control={driverForm.control}
                   name="location"
@@ -261,6 +257,10 @@ function ProfileEditScreen() {
                     className={profileFieldClassName}
                   />
                 </div>
+                <ProfileExtrasFields
+                  control={driverForm.control}
+                  fieldClassName={profileFieldClassName}
+                />
                 <div className="space-y-3 rounded-md border border-[#E8E8E8] bg-[#F9FAFD] px-4 py-4 sm:px-5">
                   <div>
                     <Typography

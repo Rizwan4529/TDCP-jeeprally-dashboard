@@ -10,6 +10,12 @@ export type ProfileDriver = {
   gender?: string | null;
   age?: string | number | null;
   address?: string | null;
+  postal_address?: string | null;
+  country?: string | null;
+  ntn_number?: string | null;
+  bank_account_type?: "iban" | "account_number" | null;
+  bank_account_number?: string | null;
+  account_title?: string | null;
   location?: string | null;
   occupation?: string | null;
   cnic?: string | null;
@@ -36,6 +42,12 @@ function sessionToProfile(session: LoginUser): ProfileDriver {
     gender: session.gender,
     age: session.age,
     address: session.address,
+    postal_address: session.postal_address ?? null,
+    country: session.country ?? null,
+    ntn_number: session.ntn_number ?? null,
+    bank_account_type: session.bank_account_type ?? null,
+    bank_account_number: session.bank_account_number ?? null,
+    account_title: session.account_title ?? null,
     location: session.location ?? null,
     occupation: session.occupation,
     cnic: session.cnic,
@@ -59,6 +71,12 @@ function embedToProfile(embed: NonNullable<Team["driver_id"]>): ProfileDriver {
     gender: embed.gender ?? null,
     age: embed.age ?? null,
     address: embed.address ?? embed.location ?? null,
+    postal_address: embed.postal_address ?? null,
+    country: embed.country ?? null,
+    ntn_number: embed.ntn_number ?? null,
+    bank_account_type: embed.bank_account_type ?? null,
+    bank_account_number: embed.bank_account_number ?? null,
+    account_title: embed.account_title ?? null,
     location: embed.location ?? null,
     occupation: embed.occupation ?? null,
     cnic: embed.cnic ?? null,
@@ -101,6 +119,14 @@ export function mergeTeamDriverWithSession(
     gender: session.gender ?? embed.gender ?? null,
     age: session.age ?? embed.age ?? null,
     address: session.address ?? embed.address ?? null,
+    postal_address: session.postal_address ?? embed.postal_address ?? null,
+    country: session.country ?? embed.country ?? null,
+    ntn_number: session.ntn_number ?? embed.ntn_number ?? null,
+    bank_account_type:
+      session.bank_account_type ?? embed.bank_account_type ?? null,
+    bank_account_number:
+      session.bank_account_number ?? embed.bank_account_number ?? null,
+    account_title: session.account_title ?? embed.account_title ?? null,
     location: session.location ?? embed.location ?? null,
     occupation: session.occupation ?? embed.occupation ?? null,
     cnic: session.cnic ?? embed.cnic ?? null,

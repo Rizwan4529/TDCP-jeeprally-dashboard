@@ -2,6 +2,11 @@ import type { LoginUser, UpdateProfilePayload } from "@/api/types/auth";
 import { calculateAge } from "@/utils/age";
 import { toDateOnlyInputValue } from "@/utils/helpers";
 import { toJeepRallyPhone } from "@/utils/phone";
+import {
+  DEFAULT_BANK_ACCOUNT_TYPE,
+  PROFILE_EXTRAS_KEYS,
+  toProfileExtrasPayload,
+} from "@/utils/profile-extras";
 import type { ProfileUpdateValues } from "@/utils/zodSchema";
 
 function normText(value: string | number | null | undefined): string {
@@ -31,6 +36,30 @@ export const PROFILE_IMAGE_FIELDS = [
 
 export type ProfileImageField = (typeof PROFILE_IMAGE_FIELDS)[number]["key"];
 
+/** Text keys of PUT /auth/me, in the order they are appended. */
+const UPDATE_PROFILE_TEXT_KEYS = [
+  "name",
+  "contact_number",
+  "gender",
+  "age",
+  "address",
+  "postal_address",
+  "country",
+  "ntn_number",
+  "bank_account_type",
+  "bank_account_number",
+  "account_title",
+  "location",
+  "cnic",
+  "license_number",
+  "license_expiry",
+  "date_of_birth",
+  "occupation",
+] as const satisfies ReadonlyArray<keyof Omit<UpdateProfilePayload, ProfileImageField>>;
+
+/** Optional fields a driver may clear: sent as "" so the backend stores null. */
+const CLEARABLE_KEYS = new Set<string>(["postal_address", "account_title"]);
+
 function setTextIfChanged(
   payload: UpdateProfilePayload,
   key: keyof Omit<UpdateProfilePayload, ProfileImageField>,
@@ -38,7 +67,8 @@ function setTextIfChanged(
   prev: string,
 ) {
   if (next !== prev) {
-    payload[key] = next;
+    // `next` comes from the validated form, so bank_account_type is a valid type.
+    (payload as Record<typeof key, string>)[key] = next;
   }
 }
 
@@ -50,6 +80,7 @@ export function buildUpdateProfilePayload(
   previous: LoginUser | null,
 ): UpdateProfilePayload {
   const payload: UpdateProfilePayload = {};
+  const extras = toProfileExtrasPayload(values);
 
   const next = {
     name: values.name.trim(),
@@ -68,8 +99,16 @@ export function buildUpdateProfilePayload(
   };
 
   if (!previous) {
-    Object.assign(payload, next);
+    Object.assign(payload, next, extras);
   } else {
+    for (const key of PROFILE_EXTRAS_KEYS) {
+      if (key === "address") continue; // compared below with the core fields
+      const prev =
+        key === "bank_account_type"
+          ? normText(previous.bank_account_type) || DEFAULT_BANK_ACCOUNT_TYPE
+          : normText(previous[key]);
+      setTextIfChanged(payload, key, extras[key] ?? "", prev);
+    }
     setTextIfChanged(payload, "name", next.name, normText(previous.name));
     setTextIfChanged(payload, "gender", next.gender, normText(previous.gender));
     setTextIfChanged(payload, "age", next.age, normText(previous.age));
@@ -128,23 +167,10 @@ export function appendUpdateProfileToFormData(
   formData: FormData,
   payload: UpdateProfilePayload,
 ): void {
-  const textKeys = [
-    "name",
-    "contact_number",
-    "gender",
-    "age",
-    "address",
-    "location",
-    "cnic",
-    "license_number",
-    "license_expiry",
-    "date_of_birth",
-    "occupation",
-  ] as const;
-
-  for (const key of textKeys) {
+  for (const key of UPDATE_PROFILE_TEXT_KEYS) {
     const value = payload[key];
-    if (value !== undefined && value !== "") {
+    if (value === undefined) continue;
+    if (value !== "" || CLEARABLE_KEYS.has(key)) {
       formData.append(key, value);
     }
   }
@@ -158,21 +184,7 @@ export function appendUpdateProfileToFormData(
 }
 
 export function hasUpdateProfileChanges(payload: UpdateProfilePayload): boolean {
-  const textKeys = [
-    "name",
-    "contact_number",
-    "gender",
-    "age",
-    "address",
-    "location",
-    "cnic",
-    "license_number",
-    "license_expiry",
-    "date_of_birth",
-    "occupation",
-  ] as const;
-
-  if (textKeys.some((k) => payload[k] !== undefined)) {
+  if (UPDATE_PROFILE_TEXT_KEYS.some((k) => payload[k] !== undefined)) {
     return true;
   }
   return PROFILE_IMAGE_FIELDS.some(({ key }) => payload[key] instanceof File);

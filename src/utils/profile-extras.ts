@@ -2,10 +2,11 @@ import { getCountries } from "libphonenumber-js";
 import { z } from "zod";
 
 /**
- * Address, country, NTN and bank details collected for a driver (signup) and a
- * co-driver (team create / add co-driver). Backend: `readProfileExtras` — every
- * field is optional there, but the portal requires all except postal address.
- * Bank type defaults to IBAN.
+ * Address, country, NTN and bank details collected for a driver (signup,
+ * profile edit) and a co-driver (team create / add co-driver). Backend:
+ * `readProfileExtras` — every field is optional there, but the portal requires
+ * all except postal address and account title. Bank type defaults to IBAN.
+ * `account_title` isn't stored by the backend yet; it is sent anyway.
  */
 
 export const BANK_ACCOUNT_TYPES = ["iban", "account_number"] as const;
@@ -35,6 +36,7 @@ export const COUNTRY_OPTIONS: Array<{ label: string; value: string }> = (() => {
 const NTN_MAX_LENGTH = 15;
 const IBAN_MAX_LENGTH = 34;
 const ACCOUNT_NUMBER_MAX_LENGTH = 24;
+export const ACCOUNT_TITLE_MAX_LENGTH = 100;
 
 /** NTN keeps digits and one dash (e.g. 1234567-8). */
 export function sanitizeNtn(value: string): string {
@@ -52,6 +54,21 @@ export function sanitizeIban(value: string): string {
 /** Account number: digits only. */
 export function sanitizeAccountNumber(value: string): string {
   return value.replace(/\D/g, "").slice(0, ACCOUNT_NUMBER_MAX_LENGTH);
+}
+
+/** Account title: a name, so no line breaks and no runs of spaces. */
+export function sanitizeAccountTitle(value: string): string {
+  return value
+    .replace(/[\r\n\t]/g, " ")
+    .replace(/ {2,}/g, " ")
+    .replace(/^ +/, "")
+    .slice(0, ACCOUNT_TITLE_MAX_LENGTH);
+}
+
+export function bankAccountTypeLabel(
+  type: BankAccountType | string | null | undefined,
+): string {
+  return type === "account_number" ? "Account number" : "IBAN";
 }
 
 export function sanitizeBankAccountNumber(
@@ -86,9 +103,21 @@ export function isValidAccountNumber(value: string): boolean {
   return /^\d{6,24}$/.test(value.trim());
 }
 
+/** Account holder's name as the bank has it, e.g. "Muhammad Rizwan". */
+export function isValidAccountTitle(value: string): boolean {
+  const title = value.trim();
+  return (
+    title.length >= 2 &&
+    title.length <= ACCOUNT_TITLE_MAX_LENGTH &&
+    /\p{L}/u.test(title)
+  );
+}
+
 export const NTN_MESSAGE = "Enter NTN as 1234567-8 or a 13-digit number";
 export const IBAN_MESSAGE = "Enter a valid IBAN (e.g. PK36SCBL0000001123456702)";
 export const ACCOUNT_NUMBER_MESSAGE = "Account number must be 6–24 digits";
+export const ACCOUNT_TITLE_MESSAGE =
+  "Enter the account holder's name (at least 2 characters)";
 
 /** Shape spread into the signup and co-driver zod objects. */
 export const profileExtrasShape = {
@@ -105,6 +134,11 @@ export const profileExtrasShape = {
     .string()
     .trim()
     .min(1, "Enter IBAN or account number"),
+  // Optional until the backend stores it.
+  account_title: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || isValidAccountTitle(v), ACCOUNT_TITLE_MESSAGE),
 };
 
 export type ProfileExtrasValues = {
@@ -114,6 +148,7 @@ export type ProfileExtrasValues = {
   ntn_number: string;
   bank_account_type: BankAccountType;
   bank_account_number: string;
+  account_title: string;
 };
 
 export const emptyProfileExtrasValues: ProfileExtrasValues = {
@@ -123,7 +158,25 @@ export const emptyProfileExtrasValues: ProfileExtrasValues = {
   ntn_number: "",
   bank_account_type: DEFAULT_BANK_ACCOUNT_TYPE,
   bank_account_number: "",
+  account_title: "",
 };
+
+/** Form values from a saved driver / co-driver (blank where not set yet). */
+export function profileExtrasFromRecord(
+  record: Partial<Record<keyof ProfileExtrasValues, string | null>> | null | undefined,
+): ProfileExtrasValues {
+  const type =
+    record?.bank_account_type === "account_number" ? "account_number" : "iban";
+  return {
+    address: record?.address ?? "",
+    postal_address: record?.postal_address ?? "",
+    country: record?.country || DEFAULT_COUNTRY,
+    ntn_number: record?.ntn_number ?? "",
+    bank_account_type: type,
+    bank_account_number: record?.bank_account_number ?? "",
+    account_title: record?.account_title ?? "",
+  };
+}
 
 /**
  * The bank number's format depends on the chosen type; add with `superRefine`.
@@ -149,7 +202,10 @@ export function refineBankAccountNumber(
   }
 }
 
-/** API fields. A blank postal address is left out (the backend stores null). */
+/**
+ * API fields. A blank postal address or account title is left out (the
+ * backend stores null).
+ */
 export type ProfileExtrasPayload = {
   address: string;
   postal_address?: string;
@@ -157,7 +213,18 @@ export type ProfileExtrasPayload = {
   ntn_number: string;
   bank_account_type: BankAccountType;
   bank_account_number: string;
+  account_title?: string;
 };
+
+export const PROFILE_EXTRAS_KEYS = [
+  "address",
+  "postal_address",
+  "country",
+  "ntn_number",
+  "bank_account_type",
+  "bank_account_number",
+  "account_title",
+] as const satisfies ReadonlyArray<keyof ProfileExtrasValues>;
 
 export function toProfileExtrasPayload(
   values: ProfileExtrasValues,
@@ -174,5 +241,7 @@ export function toProfileExtrasPayload(
   };
   const postal = values.postal_address.trim();
   if (postal) payload.postal_address = postal;
+  const title = values.account_title.trim();
+  if (title) payload.account_title = title;
   return payload;
 }

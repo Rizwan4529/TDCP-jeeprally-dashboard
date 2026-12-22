@@ -764,7 +764,11 @@ function Select<TFieldValues extends FieldValues>({
                 ? undefined
                 : String(field.value)
             }
-            onValueChange={field.onChange}
+            // Radix reports "" when the value arrives after mount (e.g. saved
+            // profile data); no option has an empty value, so ignore it.
+            onValueChange={(value: string) => {
+              if (value !== "") field.onChange(value);
+            }}
             disabled={disabled}
           >
             <FormControl>
