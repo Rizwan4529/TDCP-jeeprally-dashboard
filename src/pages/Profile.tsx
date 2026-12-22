@@ -179,7 +179,7 @@ function ProfileScreen() {
                     : "—"
                 }
               />
-              <Field label="CNIC" value={driver?.cnic ?? "—"} />
+              <Field label="CNIC/Passport" value={driver?.cnic ?? "—"} />
               <Field
                 label="Date of birth"
                 value={

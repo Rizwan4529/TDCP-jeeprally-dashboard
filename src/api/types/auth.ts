@@ -50,6 +50,11 @@ export type LoginUser = {
   /** API may send a number; forms use strings. */
   age: number | string
   address: string
+  postal_address?: string | null
+  country?: string | null
+  ntn_number?: string | null
+  bank_account_type?: "iban" | "account_number" | null
+  bank_account_number?: string | null
   location?: string | null
   contact_number: string
   cnic: string

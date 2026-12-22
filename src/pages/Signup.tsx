@@ -5,7 +5,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm, type SubmitHandler } from "react-hook-form";
 
 import { FormCommon, Input, PhoneInput } from "@/components/common/FormCommon";
-import { sanitizeCnic } from "@/utils/cnic";
+import {
+  ID_NUMBER_LABEL,
+  ID_NUMBER_MAX_LENGTH,
+  ID_NUMBER_PLACEHOLDER,
+  sanitizeCnic,
+} from "@/utils/cnic";
 import { toJeepRallyPhone } from "@/utils/phone";
 import { ButtonSpinner } from "@/components/common/LoadingStates";
 import { Typography } from "@/components/common/Typography";
@@ -18,18 +23,28 @@ import { updateAuthToken, updateAuthUser } from "@/utils/helpers";
 import { parseLoginUserFromApiEnvelope } from "@/utils/profile-driver";
 import type { RegisterResponse } from "@/api/types/auth";
 import { signupSchema, type SignupValues } from "@/utils/zodSchema";
+import { ProfileExtrasFields } from "@/components/common/ProfileExtrasFields";
+import {
+  emptyProfileExtrasValues,
+  toProfileExtrasPayload,
+} from "@/utils/profile-extras";
 
 const defaultValues: SignupValues = {
   fullName: "",
   email: "",
   contactNumber: "",
   cnic: "",
+  ...emptyProfileExtrasValues,
   password: "",
   confirmPassword: "",
 };
 
 const authInputClassName =
   "h-12 w-full rounded-md border-[#D7DAE1] bg-white px-4 text-[15px] text-[#25314D] shadow-[0_1px_2px_rgba(15,23,42,0.05)] placeholder:text-[#8B96AD]";
+
+/** Same look as the auth inputs, but height grows for textareas. */
+const authTextareaClassName =
+  "min-h-12 w-full rounded-md border-[#D7DAE1] bg-white px-4 text-[15px] text-[#25314D] shadow-[0_1px_2px_rgba(15,23,42,0.05)] placeholder:text-[#8B96AD]";
 
 function persistTokenFromRegisterResponse(data: RegisterResponse): boolean {
   if (typeof data !== "object" || data === null) {
@@ -124,6 +139,7 @@ export default function SignupPage() {
         password: values.password,
         contact_number: toJeepRallyPhone(values.contactNumber),
         cnic: values.cnic,
+        ...toProfileExtrasPayload(values),
       },
       {
         onSuccess: (data) => {
@@ -178,13 +194,18 @@ export default function SignupPage() {
         <Input
           control={form.control}
           name="cnic"
-          label="CNIC"
+          label={ID_NUMBER_LABEL}
           sanitize={sanitizeCnic}
           required
-          inputMode="numeric"
-          placeholder="13-digit CNIC (no dashes)"
-          maxLength={13}
+          autoCapitalize="characters"
+          placeholder={ID_NUMBER_PLACEHOLDER}
+          maxLength={ID_NUMBER_MAX_LENGTH}
           className={authInputClassName}
+        />
+        <ProfileExtrasFields
+          control={form.control}
+          fieldClassName={authTextareaClassName}
+          twoColumn={false}
         />
         <Input
           control={form.control}

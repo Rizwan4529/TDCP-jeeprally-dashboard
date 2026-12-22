@@ -2,6 +2,10 @@ import { z } from "zod"
 
 import { cnicSchema } from "@/utils/cnic"
 import { phoneRequiredSchema } from "@/utils/phone"
+import {
+  profileExtrasShape,
+  refineBankAccountNumber,
+} from "@/utils/profile-extras"
 
 const requiredString = (message = "This field is required") =>
   z.string().trim().min(1, message)
@@ -296,9 +300,11 @@ export const signupSchema = z
     email: z.string().trim().email("Enter a valid email address"),
     contactNumber: phoneSchema,
     cnic: cnicDigitsSchema,
+    ...profileExtrasShape,
     password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: requiredString("Confirm your password"),
   })
+  .superRefine(refineBankAccountNumber)
   .refine((value) => value.password === value.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],

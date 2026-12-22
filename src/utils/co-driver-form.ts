@@ -4,6 +4,13 @@ import type { CreateTeamPayload } from "../api/types/teams";
 import { calculateAge } from "./age";
 import { cnicSchema } from "./cnic";
 import { phoneRequiredSchema, toJeepRallyPhone } from "./phone";
+import {
+  emptyProfileExtrasValues,
+  profileExtrasShape,
+  refineBankAccountNumber,
+  toProfileExtrasPayload,
+  type ProfileExtrasPayload,
+} from "./profile-extras";
 import { PROFILE_IMAGE_FIELDS } from "./profile-update";
 import type { TeamFormValues } from "./team-form";
 
@@ -16,8 +23,8 @@ export const CO_DRIVER_OCCUPATION = "Co-driver";
 /** Document fields for the co-driver form, labelled for the co-driver. */
 export const CO_DRIVER_IMAGE_FIELDS = [
   { key: "profile_image", label: "Co-driver's image" },
-  { key: "cnic_front_image", label: "Co-driver's CNIC (front)" },
-  { key: "cnic_back_image", label: "Co-driver's CNIC (back)" },
+  { key: "cnic_front_image", label: "Co-driver's CNIC/Passport (front)" },
+  { key: "cnic_back_image", label: "Co-driver's CNIC/Passport (back)" },
   { key: "license_front_image", label: "Co-driver's license (front)" },
   { key: "license_back_image", label: "Co-driver's license (back)" },
 ] as const satisfies ReadonlyArray<{
@@ -60,24 +67,26 @@ const licenseExpirySchema = z
   }, "License expiry must be today or a future date");
 
 /** Co-driver profile fields (same as driver profile; images optional per API). */
-export const coDriverFormSchema = z.object({
-  name: requiredString("Enter full name"),
-  email: z.string().trim().email("Enter a valid email address"),
-  gender: requiredString("Select gender"),
-  address: requiredString("Enter address"),
-  contact_number: phoneRequiredSchema(),
-  license_number: requiredString("Enter license number"),
-  license_expiry: licenseExpirySchema,
-  cnic: cnicSchema,
-  date_of_birth: dateOfBirthSchema,
-  // occupation: requiredString("Enter occupation"),
-  occupation: z.string().trim(),
-  profile_image: optionalImage,
-  cnic_front_image: optionalImage,
-  cnic_back_image: optionalImage,
-  license_front_image: optionalImage,
-  license_back_image: optionalImage,
-});
+export const coDriverFormSchema = z
+  .object({
+    name: requiredString("Enter full name"),
+    email: z.string().trim().email("Enter a valid email address"),
+    gender: requiredString("Select gender"),
+    ...profileExtrasShape,
+    contact_number: phoneRequiredSchema(),
+    license_number: requiredString("Enter license number"),
+    license_expiry: licenseExpirySchema,
+    cnic: cnicSchema,
+    date_of_birth: dateOfBirthSchema,
+    // occupation: requiredString("Enter occupation"),
+    occupation: z.string().trim(),
+    profile_image: optionalImage,
+    cnic_front_image: optionalImage,
+    cnic_back_image: optionalImage,
+    license_front_image: optionalImage,
+    license_back_image: optionalImage,
+  })
+  .superRefine(refineBankAccountNumber);
 
 export type CoDriverFormValues = z.infer<typeof coDriverFormSchema>;
 
@@ -85,7 +94,7 @@ export const emptyCoDriverFormValues: CoDriverFormValues = {
   name: "",
   email: "",
   gender: "",
-  address: "",
+  ...emptyProfileExtrasValues,
   contact_number: "",
   license_number: "",
   license_expiry: "",
@@ -99,14 +108,13 @@ export const emptyCoDriverFormValues: CoDriverFormValues = {
   license_back_image: null,
 };
 
-export type CoDriverTextFields = {
+export type CoDriverTextFields = ProfileExtrasPayload & {
   name: string;
   email: string;
   contact_number: string;
   cnic: string;
   gender: string;
   age: string;
-  address: string;
   license_number: string;
   license_expiry: string;
   date_of_birth: string;
@@ -121,7 +129,7 @@ function toCoDriverTextFields(values: CoDriverFormValues): CoDriverTextFields {
     cnic: values.cnic.trim(),
     gender: values.gender.trim(),
     age: calculateAge(values.date_of_birth),
-    address: values.address.trim(),
+    ...toProfileExtrasPayload(values),
     license_number: values.license_number.trim(),
     license_expiry: values.license_expiry.trim(),
     date_of_birth: values.date_of_birth.trim(),
@@ -189,7 +197,7 @@ export function buildCreateTeamWithCoDriverBody(
 /** Add co-driver later: flat fields (+ optional images) for POST …/co-drivers. */
 export function buildAddCoDriverBody(
   coDriver: CoDriverFormValues,
-): Record<string, string> | FormData {
+): CoDriverTextFields | FormData {
   const text = toCoDriverTextFields(coDriver);
   if (!hasCoDriverImages(coDriver)) {
     return text;
@@ -197,7 +205,7 @@ export function buildAddCoDriverBody(
 
   const formData = new FormData();
   for (const [key, value] of Object.entries(text)) {
-    formData.append(key, value);
+    if (value !== undefined) formData.append(key, value);
   }
   appendCoDriverImages(formData, coDriver);
   return formData;

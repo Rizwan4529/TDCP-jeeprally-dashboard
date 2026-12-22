@@ -106,7 +106,7 @@ function personRows(person: RegistrationPerson): ReceiptRow[] {
   const rows: ReceiptRow[] = [
     { label: "Email", value: text(person.email) },
     { label: "Contact no.", value: text(person.contact_number) },
-    { label: "CNIC", value: text(person.cnic) },
+    { label: "CNIC/Passport", value: text(person.cnic) },
     { label: "Date of birth", value: formatReceiptDate(person.date_of_birth) },
   ];
   if (person.gender !== undefined) {

@@ -38,7 +38,12 @@ import {
   Select,
   PhoneInput,
 } from "@/components/common/FormCommon";
-import { sanitizeCnic } from "@/utils/cnic";
+import {
+  ID_NUMBER_LABEL,
+  ID_NUMBER_MAX_LENGTH,
+  ID_NUMBER_PLACEHOLDER,
+  sanitizeCnic,
+} from "@/utils/cnic";
 import { Typography } from "@/components/common/Typography";
 import {
   PAGE_SHELL,
@@ -428,7 +433,7 @@ function RosterSection({ token }: { token: boolean }) {
                     Contact
                   </TeamsDataTableHead>
                   <TeamsDataTableHead className="w-[11%]">
-                    CNIC
+                    {ID_NUMBER_LABEL}
                   </TeamsDataTableHead>
                   <TeamsDataTableHead className="w-[10%]">
                     Date of birth
@@ -620,10 +625,11 @@ function RosterSection({ token }: { token: boolean }) {
             <Input
               control={form.control}
               name="cnic"
-              label="CNIC"
+              label={ID_NUMBER_LABEL}
               required
-              inputMode="numeric"
-              maxLength={13}
+              autoCapitalize="characters"
+              placeholder={ID_NUMBER_PLACEHOLDER}
+              maxLength={ID_NUMBER_MAX_LENGTH}
               sanitize={sanitizeCnic}
               className={fieldClassName}
             />

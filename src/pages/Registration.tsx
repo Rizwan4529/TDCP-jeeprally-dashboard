@@ -20,8 +20,10 @@ import {
   PanelBlockSkeleton,
   RegistrationCategoryGridSkeleton,
 } from "@/components/common/LoadingStates";
+import { ButtonSpinner } from "@/components/common/LoadingStates";
 import { Typography } from "@/components/common/Typography";
 import { Button } from "@/components/ui/button";
+import { getIdNumberType } from "@/utils/cnic";
 import { cn } from "@/lib/utils";
 import {
   AlertCircleIcon,
@@ -60,6 +62,7 @@ import {
   SIDEBAR_PAGE_PADDING,
 } from "@/components/layout/pageLayout";
 import { useRallyPricingQuery } from "@/hooks/api/use-rally-pricing";
+import { fetchGratisCheck, useGratisCheckQuery } from "@/hooks/api/use-gratis";
 import { useSessionUser } from "@/hooks/api/use-session-user";
 import {
   useCreateVehicleMutation,
@@ -322,6 +325,38 @@ export default function RegistrationPage() {
   const selectedFeeAmount = useMemo(
     () => getAmountForEntryMode(selectedPricing, entryMode),
     [selectedPricing, entryMode],
+  );
+  /**
+   * Drivers whose CNIC/passport is on the rally's gratis list (added by admins
+   * in the CMS) pay no entry fee. Checked when the driver reaches the last
+   * (consent) step; a gratis entry is registered as free and skips the gateway.
+   */
+  const driverIdNumber = sessionUser?.cnic?.trim() ?? "";
+  const driverIdType = getIdNumberType(driverIdNumber);
+  const gratisQuery = useGratisCheckQuery(
+    activeRallyEventId,
+    driverIdType,
+    driverIdNumber,
+    Boolean(token) && !isEditMode && step === 4,
+  );
+  const isCheckingGratis = !isEditMode && step === 4 && gratisQuery.isFetching;
+  const isGratis =
+    !isEditMode && !isCheckingGratis && gratisQuery.data?.isGratis === true;
+  /** What the driver is charged for this entry. */
+  const payableAmount = isGratis ? 0 : selectedFeeAmount;
+  const feeValue = isGratis ? (
+    <>
+      {selectedFeeAmount > 0 ? (
+        <span className="mr-1.5 font-normal text-[#8B96AD] line-through">
+          {formatRallyAmount(selectedFeeAmount)}
+        </span>
+      ) : null}
+      Gratis — no payment required
+    </>
+  ) : selectedFeeAmount > 0 ? (
+    formatRallyAmount(selectedFeeAmount)
+  ) : (
+    "Free"
   );
   /** Solo categories (max_members ≤ 1) register the driver alone: no team step, no team_id. */
   const isSoloCategory =
@@ -990,7 +1025,29 @@ export default function RegistrationPage() {
         return;
       }
 
-      const amount = selectedFeeAmount;
+      // Uses the check made on reaching this step if it is recent; otherwise
+      // (or if that check failed) asks the server again before deciding.
+      let gratis = false;
+      if (driverIdNumber) {
+        try {
+          gratis = (
+            await fetchGratisCheck(
+              queryClient,
+              activeRallyEventId,
+              driverIdType,
+              driverIdNumber,
+              60_000,
+            )
+          ).isGratis;
+        } catch {
+          toast.error("Could not check gratis eligibility", {
+            description: "Nothing was submitted or charged. Please try again.",
+          });
+          setIsSubmittingRegistration(false);
+          return;
+        }
+      }
+      const amount = gratis ? 0 : selectedFeeAmount;
       // Prefer the type the driver picked in step 1; fall back to category linkage.
       const typeId =
         selectedTypeId ||
@@ -1039,7 +1096,7 @@ export default function RegistrationPage() {
 
       const paymentEntryMode = entryMode ?? undefined;
 
-      // Zero-fee entries skip the payment gateway and register immediately.
+      // Zero-fee and gratis entries skip the payment gateway and register immediately.
       if (!(typeof amount === "number" && amount > 0)) {
         const created = await createRegistration({
           ...payload,
@@ -1052,7 +1109,9 @@ export default function RegistrationPage() {
           queryClient.invalidateQueries({ queryKey: queryKeys.rally.all }),
         ]);
         toast.success("Registration complete", {
-          description: "No payment was required for this entry.",
+          description: gratis
+            ? "You are on this rally's gratis list, so no payment was required."
+            : "No payment was required for this entry.",
         });
         const createdId = created.data?._id;
         void navigate(
@@ -1766,11 +1825,7 @@ export default function RegistrationPage() {
                         >
                           Fee ({entryMode === "sponsor" ? "Sponsor" : "Individual"}
                           ):{" "}
-                          <span className="font-semibold">
-                            {selectedFeeAmount > 0
-                              ? formatRallyAmount(selectedFeeAmount)
-                              : "Free"}
-                          </span>
+                          <span className="font-semibold">{feeValue}</span>
                         </Typography>
                       ) : null}
                     </>
@@ -1835,11 +1890,7 @@ export default function RegistrationPage() {
                         >
                           Fee ({entryMode === "sponsor" ? "Sponsor" : "Individual"}
                           ):{" "}
-                          <span className="font-semibold">
-                            {selectedFeeAmount > 0
-                              ? formatRallyAmount(selectedFeeAmount)
-                              : "Free"}
-                          </span>
+                          <span className="font-semibold">{feeValue}</span>
                         </Typography>
                       ) : null}
                       {requiresNavigator ? (
@@ -1925,6 +1976,7 @@ export default function RegistrationPage() {
                     className="w-full sm:w-auto sm:min-w-[210px]"
                     disabled={
                       isSubmittingRegistration ||
+                      isCheckingGratis ||
                       !activeRallyEventId ||
                       !categoryConsentHtml ||
                       (!isSoloCategory && !selectedRegistrationTeamId) ||
@@ -1945,18 +1997,40 @@ export default function RegistrationPage() {
                       !vehicles.some((v) => v._id === activeVehicleId)
                     }
                   >
-                    {isSubmittingRegistration
-                      ? isEditMode
-                        ? "Saving..."
-                        : selectedFeeAmount > 0
-                          ? "Starting payment..."
-                          : "Submitting..."
-                      : isEditMode
-                        ? "Save changes"
-                        : selectedFeeAmount > 0
-                          ? `Pay now · ${formatRallyAmount(selectedFeeAmount)}`
-                          : "Complete registration · Free"}
+                    {isCheckingGratis || isSubmittingRegistration ? (
+                      <ButtonSpinner className="size-4 shrink-0" />
+                    ) : null}
+                    {isCheckingGratis
+                      ? "Checking eligibility..."
+                      : isSubmittingRegistration
+                        ? isEditMode
+                          ? "Saving..."
+                          : payableAmount > 0
+                            ? "Starting payment..."
+                            : "Submitting..."
+                        : isEditMode
+                          ? "Save changes"
+                          : isGratis
+                            ? "Confirm gratis entry · No payment"
+                            : payableAmount > 0
+                              ? `Pay now · ${formatRallyAmount(payableAmount)}`
+                              : "Complete registration · Free"}
                   </Button>
+                  {!isEditMode && gratisQuery.isError && !isCheckingGratis ? (
+                    <Typography
+                      variant="body-sm"
+                      className="text-center text-[#6B7890] sm:text-right"
+                    >
+                      Couldn&apos;t check gratis eligibility.{" "}
+                      <button
+                        type="button"
+                        className="font-medium text-primary underline"
+                        onClick={() => void gratisQuery.refetch()}
+                      >
+                        Retry
+                      </button>
+                    </Typography>
+                  ) : null}
                 </div>
               </FormCommon>
             </div>

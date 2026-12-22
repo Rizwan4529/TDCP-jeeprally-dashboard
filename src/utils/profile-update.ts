@@ -23,8 +23,8 @@ export const DRIVER_OCCUPATION = "Driver";
 /** Profile photos/documents; each must be saved on the account or uploaded. */
 export const PROFILE_IMAGE_FIELDS = [
   { key: "profile_image", label: "Driver's image" },
-  { key: "cnic_front_image", label: "CNIC (front)" },
-  { key: "cnic_back_image", label: "CNIC (back)" },
+  { key: "cnic_front_image", label: "CNIC/Passport (front)" },
+  { key: "cnic_back_image", label: "CNIC/Passport (back)" },
   { key: "license_front_image", label: "Driving license (front)" },
   { key: "license_back_image", label: "Driving license (back)" },
 ] as const;

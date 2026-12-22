@@ -9,10 +9,15 @@ import {
   ImagePicker,
   Input,
   Select,
-  Textarea,
   PhoneInput,
 } from "../common/FormCommon";
-import { sanitizeCnic } from "@/utils/cnic";
+import { ProfileExtrasFields } from "../common/ProfileExtrasFields";
+import {
+  ID_NUMBER_LABEL,
+  ID_NUMBER_MAX_LENGTH,
+  ID_NUMBER_PLACEHOLDER,
+  sanitizeCnic,
+} from "@/utils/cnic";
 import { Typography } from "../common/Typography";
 import { Button } from "../ui/button";
 import { GENDER_OPTIONS } from "../../utils/constants";
@@ -137,11 +142,12 @@ export function AddCoDriverDialog({
           <Input
             control={form.control}
             name="cnic"
-            label="CNIC"
+            label={ID_NUMBER_LABEL}
             sanitize={sanitizeCnic}
             required
-            inputMode="numeric"
-            maxLength={13}
+            autoCapitalize="characters"
+            placeholder={ID_NUMBER_PLACEHOLDER}
+            maxLength={ID_NUMBER_MAX_LENGTH}
             className={fieldClassName}
           />
           <DatePicker
@@ -170,13 +176,10 @@ export function AddCoDriverDialog({
           />
         </div>
 
-        <Textarea
+        <ProfileExtrasFields
           control={form.control}
-          name="address"
-          label="Address"
-          required
-          rows={3}
-          className={fieldClassName}
+          fieldClassName={fieldClassName}
+          subject="Co-driver's"
         />
 
         <div className="space-y-3 rounded-md border border-[#E8E8E8] bg-[#F9FAFD] px-4 py-4">

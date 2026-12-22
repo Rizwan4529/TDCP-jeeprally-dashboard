@@ -12,10 +12,15 @@ import {
   ImagePicker,
   Input,
   Select,
-  Textarea,
   PhoneInput,
 } from "../common/FormCommon";
-import { sanitizeCnic } from "@/utils/cnic";
+import { ProfileExtrasFields } from "../common/ProfileExtrasFields";
+import {
+  ID_NUMBER_LABEL,
+  ID_NUMBER_MAX_LENGTH,
+  ID_NUMBER_PLACEHOLDER,
+  sanitizeCnic,
+} from "@/utils/cnic";
 import { Typography } from "../common/Typography";
 import { TeamMemberPicker } from "../teams/TeamMemberPicker";
 import { Button } from "../ui/button";
@@ -302,11 +307,12 @@ export function CreateTeamRegistrationDialog({
                 <Input
                   control={coDriverForm.control}
                   name="cnic"
-                  label="CNIC"
+                  label={ID_NUMBER_LABEL}
                   sanitize={sanitizeCnic}
                   required
-                  inputMode="numeric"
-                  maxLength={13}
+                  autoCapitalize="characters"
+                  placeholder={ID_NUMBER_PLACEHOLDER}
+                  maxLength={ID_NUMBER_MAX_LENGTH}
                   className={fieldClassName}
                 />
                 <DatePicker
@@ -334,13 +340,10 @@ export function CreateTeamRegistrationDialog({
                   className={fieldClassName}
                 />
               </div>
-              <Textarea
+              <ProfileExtrasFields
                 control={coDriverForm.control}
-                name="address"
-                label="Address"
-                required
-                rows={2}
-                className={fieldClassName}
+                fieldClassName={fieldClassName}
+                subject="Co-driver's"
               />
               <div className="grid gap-3 sm:grid-cols-2">
                 {CO_DRIVER_IMAGE_FIELDS.map(({ key, label }) => (

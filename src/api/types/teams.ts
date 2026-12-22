@@ -24,6 +24,11 @@ export type CoDriverEmbed = {
   gender?: string | null;
   age?: string | number | null;
   address?: string | null;
+  postal_address?: string | null;
+  country?: string | null;
+  ntn_number?: string | null;
+  bank_account_type?: "iban" | "account_number" | null;
+  bank_account_number?: string | null;
   location?: string | null;
   license_number?: string | null;
   license_expiry?: string | null;
@@ -45,6 +50,11 @@ export type CoDriverDetailsPayload = {
   gender?: string;
   age?: string | number;
   address?: string;
+  postal_address?: string;
+  country?: string;
+  ntn_number?: string;
+  bank_account_type?: "iban" | "account_number";
+  bank_account_number?: string;
   location?: string;
   license_number?: string;
   license_expiry?: string;
@@ -62,6 +72,11 @@ export type Team = {
     occupation?: string | null;
     location?: string | null;
     address?: string | null;
+    postal_address?: string | null;
+    country?: string | null;
+    ntn_number?: string | null;
+    bank_account_type?: "iban" | "account_number" | null;
+    bank_account_number?: string | null;
     profile_image?: string | null;
     cnic_front_image?: string | null;
     cnic_back_image?: string | null;

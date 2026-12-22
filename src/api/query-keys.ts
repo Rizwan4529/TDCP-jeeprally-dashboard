@@ -32,6 +32,8 @@ export const queryKeys = {
     events: (params: unknown) => [...queryKeys.rally.all, "events", params] as const,
     pricing: (eventId: string) =>
       [...queryKeys.rally.all, "pricing", eventId] as const,
+    gratisCheck: (eventId: string, idType: string, idNumber: string) =>
+      [...queryKeys.rally.all, "gratis-check", eventId, idType, idNumber] as const,
     registrations: (eventId: string) =>
       [...queryKeys.rally.all, "registrations", eventId] as const,
     registration: (registrationId: string) =>

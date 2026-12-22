@@ -110,7 +110,7 @@ type InputProps<TFieldValues extends FieldValues> =
       | "value"
     > & {
       /**
-       * Cleans the value as the user types (e.g. `sanitizeCnic`: digits only, max 13),
+       * Cleans the value as the user types (e.g. `sanitizeCnic`: letters/digits only, max 13),
        * so invalid characters are never shown and the field can't exceed its limit.
        */
       sanitize?: (value: string) => string;

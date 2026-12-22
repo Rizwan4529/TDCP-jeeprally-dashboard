@@ -30,7 +30,7 @@ const PROFILE_FIELD_LABELS: { key: keyof LoginUser | "email"; label: string }[] 
   { key: "contact_number", label: "Cell number" },
   { key: "license_number", label: "Driving license" },
   { key: "license_expiry", label: "License expiry" },
-  { key: "cnic", label: "CNIC" },
+  { key: "cnic", label: "CNIC/Passport" },
   { key: "email", label: "Email" },
   { key: "date_of_birth", label: "Date of birth" },
   { key: "occupation", label: "Occupation" },
