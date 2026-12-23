@@ -104,7 +104,6 @@ export function ProfileExtrasFields<
           control={control}
           name={name("ntn_number")}
           label="NTN number"
-          required
           sanitize={sanitizeNtn}
           inputMode="numeric"
           placeholder="1234567-8"

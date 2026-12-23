@@ -5,7 +5,7 @@ import { z } from "zod";
  * Address, country, NTN and bank details collected for a driver (signup,
  * profile edit) and a co-driver (team create / add co-driver). Backend:
  * `readProfileExtras` — every field is optional there, but the portal requires
- * all except postal address and account title. Bank type defaults to IBAN.
+ * all except postal address, NTN and account title. Bank type defaults to IBAN.
  * `account_title` isn't stored by the backend yet; it is sent anyway.
  */
 
@@ -124,10 +124,10 @@ export const profileExtrasShape = {
   address: z.string().trim().min(1, "Enter address"),
   postal_address: z.string().trim(),
   country: z.string().trim().min(1, "Select country"),
+  // Optional; checked only when filled in.
   ntn_number: z
     .string()
     .trim()
-    .min(1, "Enter NTN number")
     .refine((v) => v === "" || isValidNtn(v), NTN_MESSAGE),
   bank_account_type: z.enum(BANK_ACCOUNT_TYPES),
   bank_account_number: z
@@ -203,14 +203,14 @@ export function refineBankAccountNumber(
 }
 
 /**
- * API fields. A blank postal address or account title is left out (the
+ * API fields. A blank postal address, NTN or account title is left out (the
  * backend stores null).
  */
 export type ProfileExtrasPayload = {
   address: string;
   postal_address?: string;
   country: string;
-  ntn_number: string;
+  ntn_number?: string;
   bank_account_type: BankAccountType;
   bank_account_number: string;
   account_title?: string;
@@ -232,7 +232,6 @@ export function toProfileExtrasPayload(
   const payload: ProfileExtrasPayload = {
     address: values.address.trim(),
     country: values.country.trim(),
-    ntn_number: values.ntn_number.trim(),
     bank_account_type: values.bank_account_type,
     bank_account_number: sanitizeBankAccountNumber(
       values.bank_account_number.trim(),
@@ -241,6 +240,8 @@ export function toProfileExtrasPayload(
   };
   const postal = values.postal_address.trim();
   if (postal) payload.postal_address = postal;
+  const ntn = values.ntn_number.trim();
+  if (ntn) payload.ntn_number = ntn;
   const title = values.account_title.trim();
   if (title) payload.account_title = title;
   return payload;

@@ -58,7 +58,11 @@ const UPDATE_PROFILE_TEXT_KEYS = [
 ] as const satisfies ReadonlyArray<keyof Omit<UpdateProfilePayload, ProfileImageField>>;
 
 /** Optional fields a driver may clear: sent as "" so the backend stores null. */
-const CLEARABLE_KEYS = new Set<string>(["postal_address", "account_title"]);
+const CLEARABLE_KEYS = new Set<string>([
+  "postal_address",
+  "ntn_number",
+  "account_title",
+]);
 
 function setTextIfChanged(
   payload: UpdateProfilePayload,

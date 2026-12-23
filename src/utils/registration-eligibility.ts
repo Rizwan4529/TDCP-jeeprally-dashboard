@@ -28,7 +28,6 @@ const PROFILE_FIELD_LABELS: { key: keyof LoginUser | "email"; label: string }[] 
   { key: "gender", label: "Gender" },
   { key: "address", label: "Address" },
   { key: "country", label: "Country" },
-  { key: "ntn_number", label: "NTN number" },
   { key: "bank_account_number", label: "Bank details (IBAN or account number)" },
   { key: "contact_number", label: "Cell number" },
   { key: "license_number", label: "Driving license" },

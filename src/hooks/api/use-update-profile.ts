@@ -24,7 +24,9 @@ function mergeSessionAfterProfileUpdate(
     next.postal_address = variables.postal_address || null;
   }
   if (variables.country !== undefined) next.country = variables.country;
-  if (variables.ntn_number !== undefined) next.ntn_number = variables.ntn_number;
+  if (variables.ntn_number !== undefined) {
+    next.ntn_number = variables.ntn_number || null;
+  }
   if (variables.bank_account_type !== undefined) {
     next.bank_account_type = variables.bank_account_type;
   }
