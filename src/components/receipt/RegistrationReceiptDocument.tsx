@@ -17,11 +17,7 @@ import poppins700 from "@fontsource/poppins/files/poppins-latin-700-normal.woff?
 
 import Logo from "@/assets/icons/logo.png";
 import type { ConsentBlock } from "@/utils/consent-html";
-import type {
-  ReceiptPaymentTone,
-  ReceiptRow,
-  RegistrationReceipt,
-} from "@/utils/registration-receipt";
+import type { ReceiptRow, RegistrationReceipt } from "@/utils/registration-receipt";
 
 // Same font and palette as the portal (index.css).
 Font.register({
@@ -45,20 +41,11 @@ const COLORS = {
   muted: "#6B7890",
   border: "#E8E8E8",
   surface: "#F9FAFD",
-  paid: "#1F7A4D",
-  paidSoft: "#E7F5EE",
-  free: "#9A6B00",
-  freeSoft: "#FFF8E8",
-  unpaid: "#B91C1C",
-  unpaidSoft: "#FFF5F5",
+  amber: "#9A6B00",
+  amberSoft: "#FFF8E8",
 };
 
-const PAYMENT_TONE: Record<ReceiptPaymentTone, { color: string; background: string }> = {
-  paid: { color: COLORS.paid, background: COLORS.paidSoft },
-  free: { color: COLORS.free, background: COLORS.freeSoft },
-  unpaid: { color: COLORS.unpaid, background: COLORS.unpaidSoft },
-  unknown: { color: COLORS.muted, background: COLORS.surface },
-};
+const EMPTY = "—";
 
 const styles = StyleSheet.create({
   page: {
@@ -124,7 +111,7 @@ const styles = StyleSheet.create({
   },
   summarySub: { fontSize: 8.5, color: COLORS.muted, marginTop: 4 },
   summarySide: {
-    width: 170,
+    width: 190,
     padding: 14,
     borderLeftWidth: 1,
     borderLeftColor: COLORS.border,
@@ -140,9 +127,16 @@ const styles = StyleSheet.create({
     color: COLORS.heading,
     marginTop: 2,
   },
-  pillRow: { flexDirection: "row", marginTop: 6 },
+  // Type & category pills, above the amount; wrap right-aligned if long.
+  pillRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    marginBottom: 6,
+  },
   pill: {
     marginLeft: 5,
+    marginBottom: 3,
     paddingVertical: 3,
     paddingHorizontal: 9,
     borderRadius: 10,
@@ -248,6 +242,26 @@ const styles = StyleSheet.create({
   },
   acceptanceText: { fontSize: 8.5, fontWeight: 600, color: COLORS.heading },
   acceptanceMeta: { fontSize: 7.5, color: COLORS.muted, marginTop: 1 },
+  // Signature block after the consent card, like the sign-off on a paper form.
+  signatures: { marginTop: 24 },
+  signatureRow: { flexDirection: "row", marginBottom: 22 },
+  signatureCell: { flex: 2, marginRight: 28 },
+  dateCell: { flex: 1 },
+  // Blank space to sign in, closed by the line.
+  signatureLine: {
+    height: 34,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.heading,
+  },
+  signatureLabel: {
+    fontSize: 8,
+    fontWeight: 600,
+    color: COLORS.heading,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginTop: 4,
+  },
+  signatureName: { fontSize: 7.5, color: COLORS.muted, marginTop: 1 },
   footer: {
     position: "absolute",
     bottom: 18,
@@ -387,7 +401,19 @@ export function RegistrationReceiptDocument({
 }: {
   receipt: RegistrationReceipt;
 }) {
-  const tone = PAYMENT_TONE[receipt.payment.tone];
+  // Same pill styles as before: amber for the type, light red (card header) for the category.
+  const pills = [
+    receipt.typeLabel !== EMPTY && {
+      text: receipt.typeLabel,
+      color: COLORS.amber,
+      background: COLORS.amberSoft,
+    },
+    receipt.categoryLabel !== EMPTY && {
+      text: receipt.categoryLabel,
+      color: COLORS.primaryDark,
+      background: COLORS.primarySoft,
+    },
+  ].filter((pill) => pill !== false);
 
   return (
     <Document
@@ -422,32 +448,23 @@ export function RegistrationReceiptDocument({
               </Text>
             </View>
             <View style={styles.summarySide}>
+              {pills.length > 0 ? (
+                <View style={styles.pillRow}>
+                  {pills.map((pill) => (
+                    <Text
+                      key={pill.text}
+                      style={[
+                        styles.pill,
+                        { color: pill.color, backgroundColor: pill.background },
+                      ]}
+                    >
+                      {pill.text}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
               <Text style={styles.summaryLabel}>Amount</Text>
               <Text style={styles.amount}>{receipt.payment.amountLabel}</Text>
-              <View style={styles.pillRow}>
-                <Text
-                  style={[
-                    styles.pill,
-                    { color: tone.color, backgroundColor: tone.background },
-                  ]}
-                >
-                  {receipt.payment.statusLabel}
-                </Text>
-                {receipt.entryModeLabel ? (
-                  <Text
-                    style={[
-                      styles.pill,
-                      // Same light red as the card headers.
-                      {
-                        color: COLORS.primaryDark,
-                        backgroundColor: COLORS.primarySoft,
-                      },
-                    ]}
-                  >
-                    {receipt.entryModeLabel}
-                  </Text>
-                ) : null}
-              </View>
             </View>
           </View>
 
@@ -506,6 +523,26 @@ export function RegistrationReceiptDocument({
               </View>
             </View>
           </View>
+
+          {receipt.signatories.length > 0 ? (
+            <View style={styles.signatures} wrap={false}>
+              {receipt.signatories.map((signatory) => (
+                <View key={signatory.label} style={styles.signatureRow}>
+                  <View style={styles.signatureCell}>
+                    <View style={styles.signatureLine} />
+                    <Text style={styles.signatureLabel}>{signatory.label}</Text>
+                    {signatory.name !== EMPTY ? (
+                      <Text style={styles.signatureName}>{signatory.name}</Text>
+                    ) : null}
+                  </View>
+                  <View style={styles.dateCell}>
+                    <View style={styles.signatureLine} />
+                    <Text style={styles.signatureLabel}>Date</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.footer} fixed>

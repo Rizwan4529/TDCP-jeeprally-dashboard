@@ -8,7 +8,6 @@ import type {
 import { CATEGORY_LABELS, type Category } from "@/utils/constants";
 import { formatRallyAmount } from "@/utils/rally-pricing";
 import { consentHtmlToBlocks, type ConsentBlock } from "@/utils/consent-html";
-import { bankAccountTypeLabel } from "@/utils/profile-extras";
 import { formatRegistrationStatus } from "@/utils/registration-entries";
 
 /**
@@ -28,6 +27,9 @@ export type RegistrationReceipt = {
   registrationStatus: string;
   /** "Individual" / "Sponsored", or null when not recorded. */
   entryModeLabel: string | null;
+  /** Rally type and category shown in the receipt summary. */
+  typeLabel: string;
+  categoryLabel: string;
   payment: {
     tone: ReceiptPaymentTone;
     statusLabel: string;
@@ -43,6 +45,8 @@ export type RegistrationReceipt = {
     acceptance: string;
     acceptedOn: string;
   };
+  /** Signature lines at the end of the PDF: driver, then co-driver when there is one. */
+  signatories: { label: string; name: string }[];
 };
 
 const EMPTY = "—";
@@ -102,8 +106,18 @@ function refName(
   return text(obj.name ?? obj.title ?? obj.key);
 }
 
-/** Profile fields shown for the driver, co-driver and roster users. */
-function personRows(person: RegistrationPerson): ReceiptRow[] {
+/** "Account number", or "Account number (IBAN)" when the number is an IBAN. */
+function bankNumberLabel(type: string | null | undefined, number: string | null | undefined) {
+  if (!number?.trim()) return "Account number";
+  return type === "account_number" ? "Account number" : "Account number (IBAN)";
+}
+
+/**
+ * Profile fields shown for the driver, co-driver and roster users.
+ * `bankDetails` (driver / co-driver) always adds country, postal address,
+ * account title, account number and NTN.
+ */
+function personRows(person: RegistrationPerson, bankDetails = false): ReceiptRow[] {
   const rows: ReceiptRow[] = [
     { label: "Email", value: text(person.email) },
     { label: "Contact no.", value: text(person.contact_number) },
@@ -117,30 +131,23 @@ function personRows(person: RegistrationPerson): ReceiptRow[] {
     rows.push({ label: "Age", value: text(person.age) });
   }
   rows.push({ label: "Occupation", value: text(person.occupation) });
-  if (person.address !== undefined) {
+  if (bankDetails) {
+    // Driver and co-driver: always listed ("—" when not provided), ordered so
+    // address/postal address and account title/number sit side by side.
+    rows.push({ label: "Country", value: text(person.country) });
     rows.push({ label: "Address", value: text(person.address) });
-  }
-  // Only driver / co-driver records carry these; roster users don't.
-  if (person.postal_address !== undefined) {
     rows.push({
       label: "Postal address",
       value: person.postal_address?.trim() || "Same as address",
     });
-  }
-  if (person.country !== undefined) {
-    rows.push({ label: "Country", value: text(person.country) });
-  }
-  if (person.ntn_number !== undefined) {
-    rows.push({ label: "NTN no.", value: text(person.ntn_number) });
-  }
-  if (person.account_title) {
     rows.push({ label: "Account title", value: text(person.account_title) });
-  }
-  if (person.bank_account_number !== undefined) {
     rows.push({
-      label: bankAccountTypeLabel(person.bank_account_type),
+      label: bankNumberLabel(person.bank_account_type, person.bank_account_number),
       value: text(person.bank_account_number),
     });
+    rows.push({ label: "NTN no.", value: text(person.ntn_number) });
+  } else if (person.address !== undefined) {
+    rows.push({ label: "Address", value: text(person.address) });
   }
   if (person.location) {
     rows.push({ label: "Location", value: text(person.location) });
@@ -252,6 +259,9 @@ export function buildRegistrationReceipt(
     { label: "Paid on", value: formatDateTime(payment?.paid_at) },
   ];
 
+  const typeLabel = refName(registration.type_id);
+  const rallyCategory = categoryLabel(registration, team);
+
   const rallyDetails: ReceiptRow[] = [
     { label: "Rally name", value: text(event?.name) },
     { label: "Location", value: text(event?.location) },
@@ -260,8 +270,8 @@ export function buildRegistrationReceipt(
       value: dateRange(event?.rally_start_date, event?.rally_end_date),
     },
     { label: "Registered on", value: formatReceiptDate(registration.registered_at) },
-    { label: "Rally type", value: refName(registration.type_id) },
-    { label: "Category", value: categoryLabel(registration, team) },
+    { label: "Rally type", value: typeLabel },
+    { label: "Category", value: rallyCategory },
     { label: "Registered as", value: entryModeLabel ?? EMPTY },
   ];
 
@@ -272,7 +282,7 @@ export function buildRegistrationReceipt(
     people.push({
       heading: "Driver Details",
       name: text(driver.name),
-      rows: personRows(driver),
+      rows: personRows(driver, true),
     });
   }
 
@@ -283,7 +293,7 @@ export function buildRegistrationReceipt(
     people.push({
       heading: "Co-Driver/Navigator Details",
       name: text(coDriver.name),
-      rows: personRows(coDriver),
+      rows: personRows(coDriver, true),
     });
   }
 
@@ -305,6 +315,8 @@ export function buildRegistrationReceipt(
     issuedOn: formatDateTime(new Date().toISOString()),
     registrationStatus: formatRegistrationStatus(registration.status),
     entryModeLabel,
+    typeLabel,
+    categoryLabel: rallyCategory,
     payment: {
       tone: paymentTone,
       statusLabel:
@@ -337,6 +349,12 @@ export function buildRegistrationReceipt(
         label: "I am participating 1st time/ no. of time",
         value: text(registration.participation_remarks),
       },
+    ],
+    signatories: [
+      { label: "Driver Signature", name: driver ? text(driver.name) : EMPTY },
+      ...(coDriver
+        ? [{ label: "Co-Driver Signature", name: text(coDriver.name) }]
+        : []),
     ],
     // Submitting a registration requires ticking the category undertaking.
     consent: {
