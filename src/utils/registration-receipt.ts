@@ -9,6 +9,7 @@ import { CATEGORY_LABELS, type Category } from "@/utils/constants";
 import { formatRallyAmount } from "@/utils/rally-pricing";
 import { consentHtmlToBlocks, type ConsentBlock } from "@/utils/consent-html";
 import { formatRegistrationStatus } from "@/utils/registration-entries";
+import { toPublicFileUrl } from "@/utils/helpers";
 
 /**
  * Registration receipt content shared by the success page and the PDF.
@@ -16,8 +17,22 @@ import { formatRegistrationStatus } from "@/utils/registration-entries";
  */
 export type ReceiptRow = { label: string; value: string };
 
+/**
+ * An image on the receipt. `src` starts as the uploaded file's URL (null when
+ * nothing was uploaded); the PDF download swaps it for embedded image data and
+ * sets `unavailable` when the file could not be loaded.
+ */
+export type ReceiptImage = { label: string; src: string | null; unavailable?: boolean };
+
 /** One person in the Team card (driver, co-driver, roster users). */
-export type ReceiptPerson = { heading: string; name: string; rows: ReceiptRow[] };
+export type ReceiptPerson = {
+  heading: string;
+  name: string;
+  rows: ReceiptRow[];
+  photo: ReceiptImage;
+  /** CNIC/passport and license images; empty for roster users. */
+  documents: ReceiptImage[];
+};
 
 export type ReceiptPaymentTone = "paid" | "unpaid" | "free" | "unknown";
 
@@ -104,6 +119,34 @@ function refName(
   const obj = refObject(value);
   if (!obj) return EMPTY;
   return text(obj.name ?? obj.title ?? obj.key);
+}
+
+function fileUrl(path: string | null | undefined): string | null {
+  const value = path?.trim();
+  if (!value) return null;
+  // Already absolute (or embedded data): use as is.
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  return toPublicFileUrl(value);
+}
+
+function personPhoto(person: RegistrationPerson): ReceiptImage {
+  return { label: "Photo", src: fileUrl(person.profile_image) };
+}
+
+/** Identity card / passport and license images, front and back. */
+function personDocuments(person: RegistrationPerson): ReceiptImage[] {
+  return [
+    {
+      label: "CNIC/Passport (front)",
+      src: fileUrl(person.cnic_front_image ?? person.cnic_image),
+    },
+    { label: "CNIC/Passport (back)", src: fileUrl(person.cnic_back_image) },
+    {
+      label: "License (front)",
+      src: fileUrl(person.license_front_image ?? person.license_image),
+    },
+    { label: "License (back)", src: fileUrl(person.license_back_image) },
+  ];
 }
 
 /** "Account number", or "Account number (IBAN)" when the number is an IBAN. */
@@ -283,6 +326,8 @@ export function buildRegistrationReceipt(
       heading: "Driver Details",
       name: text(driver.name),
       rows: personRows(driver, true),
+      photo: personPhoto(driver),
+      documents: personDocuments(driver),
     });
   }
 
@@ -294,6 +339,8 @@ export function buildRegistrationReceipt(
       heading: "Co-Driver/Navigator Details",
       name: text(coDriver.name),
       rows: personRows(coDriver, true),
+      photo: personPhoto(coDriver),
+      documents: personDocuments(coDriver),
     });
   }
 
@@ -307,6 +354,8 @@ export function buildRegistrationReceipt(
       heading: `Team member ${firstMemberNumber + index}`,
       name: text(member.name),
       rows: personRows(member),
+      photo: personPhoto(member),
+      documents: [],
     });
   });
 

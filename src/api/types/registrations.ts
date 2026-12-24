@@ -93,6 +93,14 @@ export type RegistrationPerson = {
   account_title?: string | null;
   license_number?: string | null;
   license_expiry?: string | null;
+  /** Uploaded document images (driver / co-driver). Paths under the API origin. */
+  cnic_front_image?: string | null;
+  cnic_back_image?: string | null;
+  license_front_image?: string | null;
+  license_back_image?: string | null;
+  /** Older single-sided uploads, used when the front image is missing. */
+  cnic_image?: string | null;
+  license_image?: string | null;
 };
 
 export type RegistrationTeam = {

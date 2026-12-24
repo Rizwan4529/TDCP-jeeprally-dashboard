@@ -17,7 +17,11 @@ import poppins700 from "@fontsource/poppins/files/poppins-latin-700-normal.woff?
 
 import Logo from "@/assets/icons/logo.png";
 import type { ConsentBlock } from "@/utils/consent-html";
-import type { ReceiptRow, RegistrationReceipt } from "@/utils/registration-receipt";
+import type {
+  ReceiptImage,
+  ReceiptRow,
+  RegistrationReceipt,
+} from "@/utils/registration-receipt";
 
 // Same font and palette as the portal (index.css).
 Font.register({
@@ -194,7 +198,47 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   personHeading: { fontSize: 9.5, fontWeight: 700, color: COLORS.primaryDark },
+  personIdentity: { flexDirection: "row", alignItems: "center" },
   personName: { fontSize: 9.5, fontWeight: 600, color: COLORS.heading },
+  // Passport-style photo beside the person's name.
+  photo: {
+    width: 46,
+    height: 46,
+    marginLeft: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  photoImage: { width: 44, height: 44, objectFit: "cover" },
+  // CNIC/passport and license images under the person's details.
+  documents: { paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10 },
+  documentsTitle: {
+    fontSize: 7,
+    fontWeight: 600,
+    color: COLORS.muted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  documentsRow: { flexDirection: "row" },
+  documentCell: { width: "25%", paddingRight: 8 },
+  documentLabel: { fontSize: 6.5, color: COLORS.muted, marginBottom: 2 },
+  documentBox: {
+    height: 80,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  documentImage: { width: "100%", height: 78, objectFit: "contain" },
+  imagePlaceholder: { fontSize: 6.5, color: COLORS.muted, textAlign: "center" },
   // Inset divider: stops short of the card borders on both sides.
   separator: {
     height: 1,
@@ -381,6 +425,61 @@ function ConsentText({ blocks }: { blocks: ConsentBlock[] }) {
   );
 }
 
+function placeholderText(image: ReceiptImage): string {
+  return image.unavailable ? "Could not load" : "Not uploaded";
+}
+
+function PersonPhoto({ image }: { image: ReceiptImage }) {
+  return (
+    <View style={styles.photo}>
+      {image.src ? (
+        <Image src={image.src} style={styles.photoImage} />
+      ) : (
+        <Text style={styles.imagePlaceholder}>
+          {image.unavailable ? "Could not load" : "No photo"}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function PersonDocuments({
+  title,
+  images,
+}: {
+  title: string;
+  images: ReceiptImage[];
+}) {
+  return (
+    <View style={styles.documents} wrap={false}>
+      <Text style={styles.documentsTitle}>{title}</Text>
+      <View style={styles.documentsRow}>
+        {images.map((image, index) => (
+          <View
+            key={image.label}
+            style={
+              index === images.length - 1
+                ? [styles.documentCell, { paddingRight: 0 }]
+                : styles.documentCell
+            }
+          >
+            <Text style={styles.documentLabel}>{image.label}</Text>
+            <View style={styles.documentBox}>
+              {image.src ? (
+                <Image src={image.src} style={styles.documentImage} />
+              ) : (
+                <Text style={styles.imagePlaceholder}>
+                  {placeholderText(image)}
+                </Text>
+              )}
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function CheckedBox() {
   return (
     <View style={styles.checkbox}>
@@ -489,12 +588,22 @@ export function RegistrationReceiptDocument({
                         ) : null}
                         <View style={styles.personHeader}>
                           <Text style={styles.personHeading}>{person.heading}</Text>
-                          <Text style={styles.personName}>{person.name}</Text>
+                          <View style={styles.personIdentity}>
+                            <Text style={styles.personName}>{person.name}</Text>
+                            <PersonPhoto image={person.photo} />
+                          </View>
                         </View>
                       </>
                     }
                     rows={person.rows}
                   />
+                  {person.documents.length > 0 ? (
+                    <PersonDocuments
+                      // Names the person, since the strip can start a new page.
+                      title={`${person.heading.replace(/\s*Details$/i, "")} documents · ${person.name}`}
+                      images={person.documents}
+                    />
+                  ) : null}
                 </View>
               ))}
             </View>

@@ -3,6 +3,7 @@ import {
   buildRegistrationReceipt,
   receiptFileName,
 } from "@/utils/registration-receipt";
+import { embedReceiptImages } from "./receipt-images";
 
 /**
  * Renders the receipt PDF and saves it. The PDF renderer is loaded on demand
@@ -16,7 +17,9 @@ export async function downloadRegistrationReceipt(
     import("./RegistrationReceiptDocument"),
   ]);
 
-  const receipt = buildRegistrationReceipt(registration);
+  const receipt = await embedReceiptImages(
+    buildRegistrationReceipt(registration),
+  );
   const blob = await pdf(
     <RegistrationReceiptDocument receipt={receipt} />,
   ).toBlob();
